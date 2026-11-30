@@ -1834,21 +1834,24 @@ class test_chord(CanvasCase):
         # We also expect the body to have no initial options - since all of the
         # embedded body elements are confirmed to be `body_elem` this is valid
         assert body_elem.options == {}
-        # When we freeze the chord, its body will be cloned and options set
+        # Freezing the group sets the indices on its cloned chord.
         top_group.freeze()
+        frozen_chord = list(top_group.tasks)[0]
+
         with subtests.test(
             msg="Validate body group indices count from 0 after freezing"
         ):
-            assert isinstance(chord_obj.body, group_type)
+            assert isinstance(frozen_chord.body, group_type)
+            frozen_tasks = list(frozen_chord.body.tasks)
+            assert all(task is not body_elem for task in frozen_tasks)
+            assert [task.options["group_index"] for task in frozen_tasks] == list(range(42))
 
-            assert all(
-                embedded_body_elem is not body_elem
-                for embedded_body_elem in chord_obj.body.tasks
-            )
-            assert all(
-                embedded_body_elem.options["group_index"] == i
-                for i, embedded_body_elem in enumerate(chord_obj.body.tasks)
-            )
+        with subtests.test(msg="Original chord remains unchanged"):
+            original_tasks = list(chord_obj.body.tasks)
+            assert len(original_tasks) == 42
+            assert all(task is body_elem for task in original_tasks)
+            assert body_elem.options == {}
+
 
     def test_freeze_tasks_is_not_group(self):
         x = chord([self.add.s(2, 2)], body=self.add.s(), app=self.app)
